@@ -1,5 +1,7 @@
 import { Bot } from "grammy";
-import { getDailyDevotionalMessage } from "./devotional.js";
+import { getDateInTimeZone } from "./format.js";
+import { getDailyContent } from "./repository.js";
+import { sendDailyContent } from "./telegram.js";
 
 function getChatId(env) {
 	if (!env.TELEGRAM_CHAT_ID) {
@@ -9,13 +11,13 @@ function getChatId(env) {
 	return env.TELEGRAM_CHAT_ID;
 }
 
-async function sendDailyDevotional(env) {
-	const bot = new Bot(env.APIKEY);
-	await bot.api.sendMessage(getChatId(env), getDailyDevotionalMessage());
-}
-
 export default {
-	async scheduled(_controller, env) {
-		await sendDailyDevotional(env);
+	async scheduled(controller, env) {
+		const chatId = getChatId(env);
+		const date = getDateInTimeZone(new Date(controller.scheduledTime));
+		const content = await getDailyContent(env.DB, date);
+		const bot = new Bot(env.APIKEY);
+
+		await sendDailyContent({ bot, chatId, content });
 	},
 };

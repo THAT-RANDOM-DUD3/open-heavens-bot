@@ -5,19 +5,22 @@ import {
 } from "cloudflare:test";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { sendMessage, botToken } = vi.hoisted(() => ({
-	sendMessage: vi.fn(),
+const { botToken, getDailyContent, sendDailyContent } = vi.hoisted(() => ({
 	botToken: { value: undefined },
+	getDailyContent: vi.fn(),
+	sendDailyContent: vi.fn(),
 }));
 
 vi.mock("grammy", () => ({
 	Bot: class {
 		constructor(token) {
 			botToken.value = token;
-			this.api = { sendMessage };
 		}
 	},
 }));
+
+vi.mock("../src/repository.js", () => ({ getDailyContent }));
+vi.mock("../src/telegram.js", () => ({ sendDailyContent }));
 
 import worker from "../src";
 
@@ -27,13 +30,15 @@ describe("daily devotional schedule", () => {
 		botToken.value = undefined;
 	});
 
-	it("sends the daily devotional to the configured chat", async () => {
+	it("loads midnight WAT content and sends it through Telegram", async () => {
 		const ctx = createExecutionContext();
 		const controller = {
 			cron: "0 23 * * *",
-			scheduledTime: Date.UTC(2026, 0, 1),
+			scheduledTime: Date.UTC(2026, 11, 6, 23),
 			noRetry: vi.fn(),
 		};
+		const content = { devotional: { date: "2026-12-07" } };
+		getDailyContent.mockResolvedValue(content);
 
 		await worker.scheduled(controller, {
 			...env,
@@ -43,10 +48,12 @@ describe("daily devotional schedule", () => {
 		await waitOnExecutionContext(ctx);
 
 		expect(botToken.value).toBe("test-token");
-		expect(sendMessage).toHaveBeenCalledWith(
-			"-1001234567890",
-			expect.stringContaining("Open Heavens Daily Devotional"),
-		);
+		expect(getDailyContent).toHaveBeenCalledWith(env.DB, "2026-12-07");
+		expect(sendDailyContent).toHaveBeenCalledWith({
+			bot: expect.any(Object),
+			chatId: "-1001234567890",
+			content,
+		});
 	});
 
 	it("fails clearly when the destination chat is not configured", async () => {
@@ -63,6 +70,11 @@ describe("daily devotional schedule", () => {
 			TELEGRAM_CHAT_ID: "",
 		}, ctx)).rejects.toThrow("TELEGRAM_CHAT_ID is not configured");
 
-		expect(sendMessage).not.toHaveBeenCalled();
+		expect(getDailyContent).not.toHaveBeenCalled();
+		expect(sendDailyContent).not.toHaveBeenCalled();
+	});
+
+	it("does not expose an HTTP fetch handler", () => {
+		expect(worker.fetch).toBeUndefined();
 	});
 });
