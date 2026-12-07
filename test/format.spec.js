@@ -90,4 +90,15 @@ describe("devotional formatting", () => {
 		expect(messages).toEqual(["<b>ANCIENT WORDS</b>\n\nHoly words\n<i>Ancient words</i>"]);
 		expect(messages[0]).not.toContain("HYMN 3");
 	});
+
+	it("omits the key point when the source does not provide one", () => {
+		const messages = buildDevotionalMessages({
+			devotional,
+			translation: { ...translation, point_text: null },
+			memoryVerses,
+			bibleReading,
+		});
+
+		expect(messages.join("\n")).not.toContain("<b>KEY POINT:</b>");
+	});
 });

@@ -173,7 +173,7 @@ export function buildDevotionalMessages({ devotional, translation, memoryVerses,
 		`<b>BIBLE READING: ${escapeTelegramText(devotional.bible_text.toUpperCase())}</b>`,
 		...bibleReading.map((verse) => `${verse.verse} ${escapeTelegramText(verse.text)}`),
 		`<b>MESSAGE</b>\n\n${toTelegramHtml(translation.devotional_html)}`,
-		`<b>KEY POINT:</b>\n${escapeTelegramText(translation.point_text)}`,
+		translation.point_text ? `<b>KEY POINT:</b>\n${escapeTelegramText(translation.point_text)}` : null,
 		`<b>BIBLE IN ONE YEAR:</b>\n${escapeTelegramText(devotional.bible_plan)}`,
 		"<b>AUTHOR:</b>\nPASTOR E. A. ADEBOYE",
 	];

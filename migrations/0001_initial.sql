@@ -19,7 +19,7 @@ CREATE TABLE devotional_translations (
 	language_code TEXT NOT NULL,
 	title TEXT NOT NULL,
 	devotional_html TEXT NOT NULL,
-	point_text TEXT NOT NULL,
+	point_text TEXT,
 	PRIMARY KEY (devotional_id, language_code)
 );
 
