@@ -1,15 +1,21 @@
-/**
- * Welcome to Cloudflare Workers! This is your first worker.
- *
- * - Run `npm run dev` in your terminal to start a development server
- * - Open a browser tab at http://localhost:8787/ to see your worker in action
- * - Run `npm run deploy` to publish your worker
- *
- * Learn more at https://developers.cloudflare.com/workers/
- */
+import { Bot } from "grammy";
+import { getDailyDevotionalMessage } from "./devotional.js";
+
+function getChatId(env) {
+	if (!env.TELEGRAM_CHAT_ID) {
+		throw new Error("TELEGRAM_CHAT_ID is not configured");
+	}
+
+	return env.TELEGRAM_CHAT_ID;
+}
+
+async function sendDailyDevotional(env) {
+	const bot = new Bot(env.APIKEY);
+	await bot.api.sendMessage(getChatId(env), getDailyDevotionalMessage());
+}
 
 export default {
-	async fetch(request, env, ctx) {
-		return new Response("Hello World!");
+	async scheduled(_controller, env) {
+		await sendDailyDevotional(env);
 	},
 };

@@ -7,6 +7,9 @@
 	"name": "open-heavens-bot",
 	"main": "src/index.js",
 	"compatibility_date": "2026-11-29",
+	"triggers": {
+		"crons": ["0 23 * * *"]
+	},
 	"observability": {
 		"enabled": true
 	},
@@ -28,7 +31,7 @@
 	 * Note: Use secrets to store sensitive data.
 	 * https://developers.cloudflare.com/workers/configuration/secrets/
 	 */
-	// "vars": {  "MY_VARIABLE": "production_value" }
+	// "vars": {  "TELEGRAM_CHAT_ID": "-1001234567890" }
 	/**
 	 * Static Assets
 	 * https://developers.cloudflare.com/workers/static-assets/binding/
