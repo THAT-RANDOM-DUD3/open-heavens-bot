@@ -3,6 +3,11 @@ import { describe, expect, it, vi } from "vitest";
 import { buildDevotionalMessages } from "../src/format.js";
 import { sendDailyContent } from "../src/telegram.js";
 
+const chatId = "-100123";
+const messageThreadId = 42;
+const firstVerse = "Holy words ".repeat(200).trim();
+const secondVerse = "Words of life ".repeat(200).trim();
+
 const content = {
 	devotional: {
 		date: "2026-12-07",
@@ -13,7 +18,7 @@ const content = {
 	},
 	translation: {
 		title: "THE WORD IS FOOD",
-		devotional_html: "<p>Message</p>",
+		devotional_html: `<p>${"First paragraph. ".repeat(150)}</p><p>${"Second paragraph. ".repeat(150)}</p>`,
 		point_text: "Key point",
 	},
 	memoryVerses: [{ verse: 8, text: "Memory text" }],
@@ -21,16 +26,16 @@ const content = {
 	hymn: {
 		hymn_id: 3,
 		title: "ANCIENT WORDS",
-		lyrics_html: "<p>Holy words</p>",
+		lyrics_html: `<p>${firstVerse}</p><p>${secondVerse}</p>`,
 		audio_url: "https://example.com/Ancient_Words.mp3",
 	},
 };
 
 describe("Telegram delivery", () => {
-	it("sends the devotional, audio, then lyrics as a reply", async () => {
-		const firstMessageId = 91;
+	it("sends every devotional part, hymn, and lyrics reply to the same topic", async () => {
+		const audioMessageId = 91;
 		const sendMessage = vi.fn().mockResolvedValue({});
-		const sendAudio = vi.fn().mockResolvedValue({ message_id: firstMessageId });
+		const sendAudio = vi.fn().mockResolvedValue({ message_id: audioMessageId });
 		const fetchImpl = vi.fn().mockResolvedValue(
 			new Response(new Uint8Array([1, 2, 3]), {
 				status: 200,
@@ -38,11 +43,13 @@ describe("Telegram delivery", () => {
 			}),
 		);
 		const bot = { api: { sendMessage, sendAudio } };
-		const mainMessageCount = buildDevotionalMessages(content).length;
+		const devotionalMessages = buildDevotionalMessages(content);
+		expect(devotionalMessages.length).toBeGreaterThan(1);
 
 		await sendDailyContent({
 			bot,
-			chatId: "-100123",
+			chatId,
+			messageThreadId,
 			content,
 			fetchImpl,
 		});
@@ -52,27 +59,23 @@ describe("Telegram delivery", () => {
 			expect.objectContaining({ method: "GET" }),
 		);
 		expect(sendAudio).toHaveBeenCalledWith(
-			"-100123",
+			chatId,
 			expect.any(InputFile),
-			{ title: "ANCIENT WORDS" },
+			{ title: "ANCIENT WORDS", message_thread_id: messageThreadId },
 		);
-		expect(sendMessage).toHaveBeenCalledTimes(mainMessageCount + 1);
 
-		for (const call of sendMessage.mock.calls.slice(0, mainMessageCount)) {
-			expect(call[2]).toEqual({ parse_mode: "HTML" });
-		}
-
-		expect(sendMessage.mock.calls.at(-1)).toEqual([
-			"-100123",
-			"<b>ANCIENT WORDS</b>\n\nHoly words",
-			{
-				parse_mode: "HTML",
-				reply_parameters: { message_id: firstMessageId },
-			},
+		const textOptions = { parse_mode: "HTML", message_thread_id: messageThreadId };
+		const replyOptions = { ...textOptions, reply_parameters: { message_id: audioMessageId } };
+		expect(sendMessage.mock.calls).toEqual([
+			...devotionalMessages.map((message) => [chatId, message, textOptions]),
+			[chatId, `<b>ANCIENT WORDS</b>\n\n${firstVerse}`, replyOptions],
+			[chatId, secondVerse, replyOptions],
 		]);
-		expect(sendAudio.mock.invocationCallOrder[0]).toBeLessThan(
-			sendMessage.mock.invocationCallOrder.at(-1),
-		);
+
+		const audioOrder = sendAudio.mock.invocationCallOrder[0];
+		const messageOrder = sendMessage.mock.invocationCallOrder;
+		expect(messageOrder[devotionalMessages.length - 1]).toBeLessThan(audioOrder);
+		expect(audioOrder).toBeLessThan(messageOrder[devotionalMessages.length]);
 	});
 
 	it("fails clearly when the audio request is unsuccessful", async () => {
@@ -86,7 +89,8 @@ describe("Telegram delivery", () => {
 
 		await expect(sendDailyContent({
 			bot,
-			chatId: "-100123",
+			chatId,
+			messageThreadId,
 			content,
 			fetchImpl,
 		})).rejects.toThrow("Hymn audio request failed with status 404");

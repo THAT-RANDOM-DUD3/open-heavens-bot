@@ -42,9 +42,10 @@ export async function downloadHymnAudio(audioUrl, fetchImpl = fetch) {
 	return { bytes, filename: audioFilename(audioUrl) };
 }
 
-export async function sendDailyContent({ bot, chatId, content, fetchImpl = fetch }) {
+export async function sendDailyContent({ bot, chatId, messageThreadId, content, fetchImpl = fetch }) {
+	const textOptions = { parse_mode: "HTML", message_thread_id: messageThreadId };
 	for (const message of buildDevotionalMessages(content)) {
-		await bot.api.sendMessage(chatId, message, { parse_mode: "HTML" });
+		await bot.api.sendMessage(chatId, message, textOptions);
 	}
 
 	if (!content.hymn) {
@@ -55,12 +56,12 @@ export async function sendDailyContent({ bot, chatId, content, fetchImpl = fetch
 	const audioMessage = await bot.api.sendAudio(
 		chatId,
 		new InputFile(audio.bytes, audio.filename),
-		{ title: content.hymn.title },
+		{ title: content.hymn.title, message_thread_id: messageThreadId },
 	);
 
 	for (const lyrics of buildHymnLyricsMessages(content.hymn)) {
 		await bot.api.sendMessage(chatId, lyrics, {
-			parse_mode: "HTML",
+			...textOptions,
 			reply_parameters: { message_id: audioMessage.message_id },
 		});
 	}

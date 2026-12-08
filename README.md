@@ -1,6 +1,6 @@
 # Open Heavens Bot
 
-Cloudflare Worker that sends the Open Heavens daily devotional to a Telegram chat at midnight West Africa Time.
+Cloudflare Worker that sends the Open Heavens daily devotional to a topic in a Telegram supergroup at midnight West Africa Time.
 
 ## Behavior
 
@@ -47,13 +47,13 @@ npx wrangler d1 create open-heavens-bot
 
 Replace the placeholder `database_id` in `wrangler.jsonc` with the returned UUID.
 
-Configure runtime values:
+Store the Telegram bot token as the `APIKEY` Worker secret.
 
 ```sh
 npx wrangler secret put APIKEY
 ```
 
-Set `TELEGRAM_CHAT_ID` in `wrangler.jsonc` under `vars` or in the Cloudflare dashboard.
+The destination is configured under `vars` in `wrangler.jsonc`. Set `TELEGRAM_CHAT_ID` to the supergroup’s chat ID and `TELEGRAM_MESSAGE_THREAD_ID` to the topic’s numeric ID (the `message_thread_id` field on a message in that topic). Both are plain environment variables. The devotional, hymn audio, and lyrics replies all use this destination.
 
 ## Prepare and Import Data
 

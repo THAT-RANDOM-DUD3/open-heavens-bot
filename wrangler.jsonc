@@ -7,14 +7,20 @@
 	"name": "open-heavens-bot",
 	"main": "src/index.js",
 	"compatibility_date": "2026-11-29",
+	"vars": {
+		"TELEGRAM_CHAT_ID": "-1003815311693",
+		"TELEGRAM_MESSAGE_THREAD_ID": "7697"
+	},
 	"triggers": {
-		"crons": ["0 23 * * *"]
+		"crons": [
+			"0 23 * * *"
+		]
 	},
 	"d1_databases": [
 		{
 			"binding": "DB",
 			"database_name": "open-heavens-bot",
-			"database_id": "00000000-0000-0000-0000-000000000000",
+			"database_id": "834a4f86-d1ca-4e7e-ba1c-e08ab3c0528d",
 			"migrations_dir": "migrations"
 		}
 	],
@@ -33,13 +39,6 @@
 	 * databases, object storage, AI inference, real-time communication and more.
 	 * https://developers.cloudflare.com/workers/runtime-apis/bindings/
 	 */
-	/**
-	 * Environment Variables
-	 * https://developers.cloudflare.com/workers/wrangler/configuration/#environment-variables
-	 * Note: Use secrets to store sensitive data.
-	 * https://developers.cloudflare.com/workers/configuration/secrets/
-	 */
-	// "vars": {  "TELEGRAM_CHAT_ID": "-1001234567890" }
 	/**
 	 * Static Assets
 	 * https://developers.cloudflare.com/workers/static-assets/binding/

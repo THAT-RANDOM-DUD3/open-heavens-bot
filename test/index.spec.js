@@ -30,7 +30,10 @@ describe("daily devotional schedule", () => {
 		botToken.value = undefined;
 	});
 
-	it("loads midnight WAT content and sends it through Telegram", async () => {
+	it.each([
+		["-1001234567890", "42"],
+		["@devotional_forum", 42],
+	])("loads midnight WAT content for the configured topic in %s", async (chatId, threadId) => {
 		const ctx = createExecutionContext();
 		const controller = {
 			cron: "0 23 * * *",
@@ -43,7 +46,8 @@ describe("daily devotional schedule", () => {
 		await worker.scheduled(controller, {
 			...env,
 			APIKEY: "test-token",
-			TELEGRAM_CHAT_ID: "-1001234567890",
+			TELEGRAM_CHAT_ID: chatId,
+			TELEGRAM_MESSAGE_THREAD_ID: threadId,
 		}, ctx);
 		await waitOnExecutionContext(ctx);
 
@@ -51,12 +55,21 @@ describe("daily devotional schedule", () => {
 		expect(getDailyContent).toHaveBeenCalledWith(env.DB, "2026-12-07");
 		expect(sendDailyContent).toHaveBeenCalledWith({
 			bot: expect.any(Object),
-			chatId: "-1001234567890",
+			chatId,
+			messageThreadId: 42,
 			content,
 		});
 	});
 
-	it("fails clearly when the destination chat is not configured", async () => {
+	it.each([
+		["TELEGRAM_CHAT_ID", ""],
+		["TELEGRAM_CHAT_ID", "invalid"],
+		["TELEGRAM_MESSAGE_THREAD_ID", undefined],
+		["TELEGRAM_MESSAGE_THREAD_ID", "42abc"],
+		["TELEGRAM_MESSAGE_THREAD_ID", 0],
+		["TELEGRAM_MESSAGE_THREAD_ID", -1],
+		["TELEGRAM_MESSAGE_THREAD_ID", 4.2],
+	])("fails before loading content when %s is %j", async (binding, value) => {
 		const ctx = createExecutionContext();
 		const controller = {
 			cron: "0 23 * * *",
@@ -67,8 +80,10 @@ describe("daily devotional schedule", () => {
 		await expect(worker.scheduled(controller, {
 			...env,
 			APIKEY: "test-token",
-			TELEGRAM_CHAT_ID: "",
-		}, ctx)).rejects.toThrow("TELEGRAM_CHAT_ID is not configured");
+			TELEGRAM_CHAT_ID: "-1001234567890",
+			TELEGRAM_MESSAGE_THREAD_ID: "42",
+			[binding]: value,
+		}, ctx)).rejects.toThrow(binding);
 
 		expect(getDailyContent).not.toHaveBeenCalled();
 		expect(sendDailyContent).not.toHaveBeenCalled();
