@@ -10,16 +10,6 @@ Cloudflare Worker that sends the Open Heavens daily devotional to a topic in a T
 - Sends the main devotional with Telegram HTML formatting.
 - Fetches memory-verse and Bible-reading text from D1.
 - Downloads the referenced hymn MP3 with `GET`, uploads it to Telegram, then replies to that audio with the hymn title and lyrics.
-- Stores no images or downloaded audio.
-
-## Data
-
-The importer uses these source files:
-
-- `2026_devotionals.json`
-- `bible_version_1.json`
-- `audience_all_language_all_chunk_1.json`
-- `audience_all_language_all_chunk_2.json`
 
 It imports:
 
@@ -28,8 +18,6 @@ It imports:
 - 75 hymns
 - 66 Bible books
 - 31,102 Bible verses
-
-It excludes `2027_devotionals.json`, non-English translations, non-hymn records from the chunk files, and all image fields.
 
 ## Setup
 
